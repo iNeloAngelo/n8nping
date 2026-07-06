@@ -1,0 +1,21 @@
+name: Server Monitor
+
+on:
+  schedule:
+    - cron: '*/10 * * * *'
+  workflow_dispatch:
+
+jobs:
+  check-server:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check server availability
+        run: |
+          if curl -fsS -m 10 "${{ secrets.SERVER_URL }}" > /dev/null 2>&1; then
+            echo "Server is up"
+          else
+            echo "Server is down, sending alert"
+            curl -s -X POST "https://api.telegram.org/bot${{ secrets.BOT_TOKEN }}/sendMessage" \
+              -d chat_id="${{ secrets.CHAT_ID }}" \
+              -d text="🔴 Сервер недоступен! Проверка: $(date -u +'%Y-%m-%d %H:%M UTC')"
+          fi
